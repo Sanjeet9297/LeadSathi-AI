@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum WorkspaceRole {
+  OWNER
+  MANAGER
+  MEMBER
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  WON
+  LOST
+}
+
+enum LeadSource {
+  WEBSITE
+  REFERRAL
+  SOCIAL
+  OUTBOUND
+  OTHER
+}
+
+enum LeadPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model User {
+  id          String               @id @default(cuid()) @db.VarChar(30)
+  email       String               @unique @db.VarChar(254)
+  name        String?              @db.VarChar(120)
+  memberships OrganizationMember[]
+  createdAt   DateTime             @default(now()) @db.DateTime(3)
+  updatedAt   DateTime             @updatedAt @db.DateTime(3)
+}
+
+model Organization {
+  id        String               @id @default(cuid()) @db.VarChar(30)
+  name      String               @db.VarChar(120)
+  slug      String               @unique @db.VarChar(120)
+  currency  String               @default("INR") @db.Char(3)
+  timezone  String               @default("Asia/Kolkata") @db.VarChar(64)
+  members   OrganizationMember[]
+  leads     Lead[]
+  createdAt DateTime             @default(now()) @db.DateTime(3)
+  updatedAt DateTime             @updatedAt @db.DateTime(3)
+}
+
+model OrganizationMember {
+  id             String       @id @default(cuid()) @db.VarChar(30)
+  organizationId String       @db.VarChar(30)
+  userId         String       @db.VarChar(30)
+  role           WorkspaceRole @default(MEMBER)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  createdAt      DateTime     @default(now()) @db.DateTime(3)
+  updatedAt      DateTime     @updatedAt @db.DateTime(3)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+}
+
+model Lead {
+  id             String       @id @default(cuid()) @db.VarChar(30)
+  organizationId String       @db.VarChar(30)
+  name           String       @db.VarChar(120)
+  company        String?      @db.VarChar(160)
+  email          String?      @db.VarChar(254)
+  phone          String?      @db.VarChar(32)
+  source         LeadSource   @default(OTHER)
+  priority       LeadPriority @default(MEDIUM)
+  notes          String?      @db.Text
+  status         LeadStatus   @default(NEW)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  createdAt      DateTime     @default(now()) @db.DateTime(3)
+  updatedAt      DateTime     @updatedAt @db.DateTime(3)
+
+  @@index([organizationId, status])
+  @@index([organizationId, name])
+  @@index([organizationId, source])
+  @@index([organizationId, priority])
+}
